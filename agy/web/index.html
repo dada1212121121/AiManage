@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <title>AiManage Studio</title>
+  <link rel="icon" href="/favicon.svg?v=gold-star-1" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.ico?v=gold-star-1" sizes="any" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=gold-star-1" />
+  <script src="/js/lucide.min.js"></script>
+  <link rel="stylesheet" href="/css/main.css?v=ux-opt-v46" />
+</head>
+<body>
+  <div class="clerk-app-shell">
+    <!-- Top Floating Studio Navigation (Slim & Compact) -->
+    <header class="clerk-top-nav">
+      <div class="clerk-top-nav-inner">
+        <!-- Left: Brand Identifier -->
+        <div class="clerk-brand" onclick="Cockpit.refreshData(false)" title="刷新工作台">
+          <div class="clerk-brand-avatar">
+            <i data-lucide="sparkle" class="lucide-icon"></i>
+          </div>
+          <div class="clerk-brand-meta">
+            <div class="clerk-brand-name">
+              <span>AiManage</span>
+              <span class="clerk-brand-chip">Studio</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center: Node Switcher for all 6 Agents -->
+        <nav class="clerk-segmented-nav">
+          <button class="clerk-nav-pill active" id="nav_antigravity" onclick="Cockpit.switchTab('antigravity')" title="Google Antigravity">
+            <img src="/icon_antigravity.svg?v=codeg-native-1" alt="Antigravity" class="agent-nav-icon" />
+            <span>Antigravity</span>
+            <span class="clerk-node-badge" id="nav_count_agy">0</span>
+          </button>
+          <button class="clerk-nav-pill" id="nav_kiro" onclick="Cockpit.switchTab('kiro')" title="Kiro CLI">
+            <img src="/icon_kiro.svg?v=codeg-native-1" alt="Kiro" class="agent-nav-icon" />
+            <span>Kiro</span>
+            <span class="clerk-node-badge" id="nav_count_kiro">0</span>
+          </button>
+          <button class="clerk-nav-pill" id="nav_codex" onclick="Cockpit.switchTab('codex')" title="OpenAI Codex">
+            <img src="/icon_codex.svg?v=codeg-native-1" alt="Codex" class="agent-nav-icon" />
+            <span>Codex</span>
+            <span class="clerk-node-badge" id="nav_count_codex">0</span>
+          </button>
+          <button class="clerk-nav-pill" id="nav_claude" onclick="Cockpit.switchTab('claude')" title="Claude Code">
+            <img src="/icon_claude.svg?v=codeg-native-1" alt="Claude" class="agent-nav-icon" />
+            <span>Claude</span>
+            <span class="clerk-node-badge" id="nav_count_claude">0</span>
+          </button>
+          <button class="clerk-nav-pill" id="nav_cursor" onclick="Cockpit.switchTab('cursor')" title="Cursor Agent">
+            <img src="/icon_cursor.svg?v=codeg-native-1" alt="Cursor" class="agent-nav-icon" />
+            <span>Cursor</span>
+            <span class="clerk-node-badge" id="nav_count_cursor">0</span>
+          </button>
+          <button class="clerk-nav-pill" id="nav_grok" onclick="Cockpit.switchTab('grok')" title="Grok Code">
+            <img src="/icon_grok.svg?v=codeg-native-1" alt="Grok" class="agent-nav-icon" />
+            <span>Grok</span>
+            <span class="clerk-node-badge" id="nav_count_grok">0</span>
+          </button>
+        </nav>
+
+        <!-- Right: Pure System Tool Icons (No Keepalive Text Clutter) -->
+        <div class="clerk-nav-right">
+          <button class="clerk-icon-btn" title="智能体进程管理" onclick="Cockpit.openProcessModal()">
+            <i data-lucide="activity" class="lucide-icon-sm"></i>
+          </button>
+
+          <button class="clerk-icon-btn" title="查看操作日志与保活状态" onclick="Cockpit.openModal('sop_modal')">
+            <i data-lucide="scroll-text" class="lucide-icon-sm"></i>
+          </button>
+
+          <button class="clerk-icon-btn" title="切换深色/浅色主题" onclick="Cockpit.toggleTheme()">
+            <i data-lucide="sun-moon" class="lucide-icon-sm"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Studio Space (Half Spacing & Compact Margins) -->
+    <main class="clerk-main-container">
+      <!-- Clean Single Line Command Strip -->
+      <section class="master-single-strip">
+        <!-- 1. Search Box -->
+        <div class="strip-search-wrap">
+          <i data-lucide="search" class="search-icon lucide-icon-sm"></i>
+          <input id="search_input" placeholder="搜索邮箱或备注... (/)" aria-label="搜索邮箱或备注" />
+          <button type="button" id="search_clear_btn" class="search-clear-btn" title="清空搜索" aria-label="清空搜索" hidden onclick="Cockpit.clearSearch()">
+            <i data-lucide="x" class="lucide-icon-xs"></i>
+          </button>
+        </div>
+
+        <!-- 2. Status Filters & Clean Process Exposed -->
+        <div class="strip-filter-group">
+          <button id="filter_total_pill" class="clerk-filter-chip active" onclick="Cockpit.setFilter('all')">
+            全部 (0)
+          </button>
+          <button id="filter_disabled_pill" class="clerk-filter-chip" hidden onclick="Cockpit.setFilter('disabled')">
+            已停用 (0)
+          </button>
+          <button id="sort_quota_btn" class="clerk-filter-chip" onclick="Cockpit.toggleSort()">
+            <i data-lucide="arrow-down-up" class="lucide-icon-xs"></i> 余量排序
+          </button>
+          <!-- Clean Process Button EXPOSED per requirement -->
+          <button id="btn_clean_acp" class="clerk-filter-chip btn-clean-exposed" title="清理当前类别智能体进程" onclick="Cockpit.cleanAcp(this)">
+            <i data-lucide="unplug" class="lucide-icon-xs"></i>
+            <span id="clean_proc_text">清理进程</span>
+            <span id="acp_count_badge" class="clerk-node-badge" style="margin-left: 2px;" hidden>0</span>
+          </button>
+        </div>
+
+        <!-- 3. Vertical Divider -->
+        <div class="strip-divider"></div>
+
+        <!-- 4. Select All Checkbox -->
+        <label class="clerk-select-all" title="全选当前列表">
+          <input type="checkbox" class="cockpit-checkbox" id="select_all_checkbox" onchange="Cockpit.toggleSelectAll(this.checked)" />
+          <span>全选</span>
+          <span id="selection_hint" class="pure-selection-hint"></span>
+        </label>
+
+        <!-- 5. Right: Primary Action + Collapsed More Menu -->
+        <div class="strip-actions-cluster">
+          <!-- Primary: Golden Add Account Button -->
+          <button class="btn-clerk-primary" title="录入新账号" onclick="Cockpit.triggerAddAccount()">
+            <i data-lucide="plus" class="lucide-icon-sm"></i>
+            <span>添加账号</span>
+          </button>
+
+          <!-- Dropdown "More" Menu (Cleanly folds Refresh Quotas, Auto-Switch, Rollback, Export) -->
+          <div class="more-menu-container" id="more_menu_container">
+            <button class="btn-clerk-secondary more-btn" id="more_menu_btn" onclick="Cockpit.toggleMoreMenu(event)" title="更多快捷工具">
+              <i data-lucide="more-horizontal" class="lucide-icon-sm"></i>
+              <span>更多操作</span>
+            </button>
+
+            <!-- Floating Menu Popup -->
+            <div class="more-dropdown-panel" id="more_dropdown_panel">
+              <button class="dropdown-item" id="btn_refresh_all" onclick="Cockpit.triggerVerifyAll(this); Cockpit.closeMoreMenu();">
+                <i data-lucide="refresh-cw" class="lucide-icon-xs"></i>
+                <span>刷新全部额度</span>
+              </button>
+              <button class="dropdown-item" id="btn_auto_switch" onclick="Cockpit.triggerAutoSwitch(this); Cockpit.closeMoreMenu();">
+                <i data-lucide="shuffle" class="lucide-icon-xs"></i>
+                <span>自动轮换切号</span>
+              </button>
+              <button class="dropdown-item" id="btn_rollback" onclick="Cockpit.triggerRollback(this); Cockpit.closeMoreMenu();">
+                <i data-lucide="history" class="lucide-icon-xs"></i>
+                <span>回滚凭证备份</span>
+              </button>
+              <button class="dropdown-item" onclick="Cockpit.triggerExportAll(this); Cockpit.closeMoreMenu();">
+                <i data-lucide="download" class="lucide-icon-xs"></i>
+                <span>导出全量凭据</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Accounts Grid Deck (Compact Gap) -->
+      <div id="accounts_grid" class="accounts-grid"></div>
+    </main>
+  </div>
+
+  <!-- Spacious Bottom Floating Batch Bar -->
+  <div id="batch_bar" class="batch-bar" aria-hidden="true">
+    <div class="batch-bar-count">已选 <strong id="batch_count">0</strong> 个账号</div>
+    <div class="batch-bar-divider"></div>
+    <div class="batch-bar-actions">
+      <button class="batch-action-item play-btn" onclick="Cockpit.triggerBatchSwitch(this)" title="切换生效所选账号">
+        <i data-lucide="play" class="lucide-icon-xs"></i>
+        <span>切换到此号</span>
+      </button>
+      <button class="batch-action-item" onclick="Cockpit.triggerBatchVerify(false, this)">
+        <i data-lucide="refresh-cw" class="lucide-icon-xs"></i>
+        <span>刷新额度</span>
+      </button>
+      <button class="batch-action-item" onclick="Cockpit.triggerBatchEnable(false, this)">
+        <i data-lucide="ban" class="lucide-icon-xs"></i>
+        <span>停用账号</span>
+      </button>
+      <button class="batch-action-item" onclick="Cockpit.triggerBatchEnable(true, this)">
+        <i data-lucide="circle-check" class="lucide-icon-xs"></i>
+        <span>启用账号</span>
+      </button>
+      <button class="batch-action-item" onclick="Cockpit.triggerBatchExport(false, this)">
+        <i data-lucide="download" class="lucide-icon-xs"></i>
+        <span>导出凭证</span>
+      </button>
+      <button class="batch-action-item is-danger" onclick="Cockpit.triggerBatchDelete(this)">
+        <i data-lucide="trash-2" class="lucide-icon-xs"></i>
+        <span>批量删除</span>
+      </button>
+    </div>
+    <div class="batch-bar-divider"></div>
+    <button class="batch-close-btn" onclick="Cockpit.clearSelection()">取消</button>
+  </div>
+
+  <!-- Antigravity Login / Add Modal -->
+  <div id="login_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="login_modal_title">
+    <div class="cockpit-modal-box">
+      <div class="cockpit-modal-header">
+        <h3 id="login_modal_title"><i data-lucide="sparkles" class="lucide-icon-sm" style="color: var(--gold-500);"></i> 添加 Antigravity 账号</h3>
+        <button class="modal-close-btn" onclick="Cockpit.closeModal('login_modal')" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="cockpit-modal-tabs">
+        <button id="tab_btn_oauth" class="cockpit-tab-item active" onclick="Cockpit.switchAddTab('oauth')">
+          <i data-lucide="globe" class="lucide-icon-xs"></i> OAuth 官方授权
+        </button>
+        <button id="tab_btn_token" class="cockpit-tab-item" onclick="Cockpit.switchAddTab('token')">
+          <i data-lucide="key-round" class="lucide-icon-xs"></i> Token / JSON 粘贴
+        </button>
+        <button id="tab_btn_import" class="cockpit-tab-item" onclick="Cockpit.switchAddTab('import')">
+          <i data-lucide="file-up" class="lucide-icon-xs"></i> 备份文件导入
+        </button>
+      </div>
+
+      <div id="tab_content_oauth" class="cockpit-tab-content">
+        <div class="cockpit-info-box">
+          <i data-lucide="shield-check" class="lucide-icon-sm" style="color: var(--gold-500); flex-shrink: 0;"></i>
+          <span>使用浏览器完成 Google 官方授权后，将地址栏跳转的完整回调地址粘贴回来即可完成自动换票与持久化。</span>
+        </div>
+
+        <div class="cockpit-btn-row">
+          <button class="btn-cockpit-primary" style="width: 100%; justify-content: center;" onclick="Cockpit.launchOAuthLogin()">
+            <i data-lucide="globe" class="lucide-icon-sm"></i> 启动 OAuth 授权
+          </button>
+        </div>
+
+        <div class="cockpit-field-group">
+          <label class="cockpit-field-label">授权跳转链接</label>
+          <div class="cockpit-copy-input-wrap">
+            <input id="oauth_link_box" class="cockpit-input" readonly placeholder="点击上方「启动 OAuth 授权」自动生成..." />
+            <button class="btn-copy-icon" onclick="Cockpit.copyEl('oauth_link_box')" title="复制链接" type="button">
+              <i data-lucide="copy" class="lucide-icon-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="cockpit-field-group">
+          <label class="cockpit-field-label">回调完整地址</label>
+          <div class="cockpit-relay-input-wrap">
+            <input id="cb_input_box" class="cockpit-input" placeholder="粘贴完整回调地址，例如：http://localhost:1455/auth/callback?code=..." />
+            <button id="cb_submit_btn" class="btn-cockpit-secondary-sm" type="button" onclick="Cockpit.submitCallbackRelay(this)">
+              <i data-lucide="check" class="lucide-icon-xs"></i> 录入
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab_content_token" class="cockpit-tab-content" style="display: none;">
+        <div style="font-size: 12px; color: var(--text-faint); margin-bottom: 12px;">粘贴 refresh_token 字符串或账号 JSON，支持一次录入单个或多个。</div>
+
+        <div id="example_accordion" class="cockpit-accordion">
+          <div class="cockpit-accordion-header" onclick="Cockpit.toggleExampleAccordion()">
+            <i id="accordion_arrow" data-lucide="chevron-right" class="lucide-icon-xs"></i>
+            <span>查看 JSON / Token 格式示例</span>
+          </div>
+          <div class="cockpit-accordion-body">
+            <pre><code>[
+  {
+    "email": "user@gmail.com",
+    "refresh_token": "1//06xxxx..."
+  }
+]
+// 也支持直接粘贴每行一个 refresh_token</code></pre>
+          </div>
+        </div>
+
+        <div class="cockpit-textarea-wrap">
+          <textarea id="token_json_input" class="cockpit-textarea" placeholder='[{"email":"xxx","refresh_token":"1//..."}] 或直接粘贴 refresh_token'></textarea>
+        </div>
+
+        <div style="text-align: right; margin-top: 14px;">
+          <button class="btn-cockpit-primary" onclick="Cockpit.submitTokenJson()">
+            <i data-lucide="key-round" class="lucide-icon-sm"></i> 校验并录入
+          </button>
+        </div>
+      </div>
+
+      <div id="tab_content_import" class="cockpit-tab-content" style="display: none;">
+        <div style="font-size: 12px; color: var(--text-faint); margin-bottom: 12px;">上传包含 Google OAuth 凭证的 .json 文件进行批量恢复。</div>
+
+        <div class="cockpit-upload-dropzone" id="file_dropzone">
+          <i data-lucide="file-up" class="lucide-icon-lg" style="color: var(--gold-500); margin-bottom: 8px;"></i>
+          <div style="font-size: 13.5px; font-weight: 600; color: var(--text-pure);">点击选择文件，或把 JSON 拖放至此</div>
+          <div style="font-size: 11.5px; color: var(--text-faint); margin-top: 4px;">支持导出归档格式与第三方号池格式</div>
+          <input type="file" id="file_upload_input" accept=".json,application/json" multiple style="display: none;" />
+        </div>
+
+        <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 10px;">
+          <button class="btn-cockpit-secondary" onclick="Cockpit.triggerBatchScan()">
+            <i data-lucide="refresh-cw" class="lucide-icon-xs"></i> 扫描同步本地号池
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kiro Add / Import Modal -->
+  <div id="kiro_add_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="kiro_modal_title">
+    <div class="cockpit-modal-box">
+      <div class="cockpit-modal-header">
+        <h3 id="kiro_modal_title"><i data-lucide="bot" class="lucide-icon-sm" style="color: var(--gold-500);"></i> 添加 Kiro 账号</h3>
+        <button class="modal-close-btn" onclick="Cockpit.closeModal('kiro_add_modal')" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="cockpit-modal-tabs">
+        <button id="ktab_btn_sync" class="cockpit-tab-item active" onclick="Cockpit.switchKiroAddTab('sync')">
+          <i data-lucide="refresh-cw" class="lucide-icon-xs"></i> 本地深度同步
+        </button>
+        <button id="ktab_btn_token" class="cockpit-tab-item" onclick="Cockpit.switchKiroAddTab('token')">
+          <i data-lucide="key-round" class="lucide-icon-xs"></i> Token / JSON
+        </button>
+        <button id="ktab_btn_import" class="cockpit-tab-item" onclick="Cockpit.switchKiroAddTab('import')">
+          <i data-lucide="file-up" class="lucide-icon-xs"></i> 备份文件恢复
+        </button>
+      </div>
+
+      <div id="ktab_content_sync" class="cockpit-tab-content">
+        <div class="cockpit-info-box">
+          <i data-lucide="zap" class="lucide-icon-sm" style="color: var(--gold-500); flex-shrink: 0;"></i>
+          <span>一键从系统当前凭证 (~/.aws/sso/cache) 及本地 Kiro Manager Lite 自动发现并录入全部账号。</span>
+        </div>
+        <div style="text-align: center; margin: 26px 0;">
+          <button class="btn-cockpit-primary" style="padding: 10px 24px; font-size: 13.5px;" onclick="Cockpit.syncLocalKiro(this)">
+            <i data-lucide="refresh-cw" class="lucide-icon-sm"></i> 立即扫描同步本地 Kiro 凭据
+          </button>
+        </div>
+      </div>
+
+      <div id="ktab_content_token" class="cockpit-tab-content" style="display: none;">
+        <div style="font-size: 12px; color: var(--text-faint); margin-bottom: 12px;">支持粘贴单账号 JSON、账号列表数组、或直接粘贴单行/多行 refreshToken。</div>
+        <div class="cockpit-textarea-wrap">
+          <textarea id="kiro_token_json_input" class="cockpit-textarea" placeholder='{"accessToken":"...","refreshToken":"...","provider":"Github"} 或直接粘贴 refreshToken'></textarea>
+        </div>
+        <div style="text-align: right; margin-top: 14px;">
+          <button class="btn-cockpit-primary" onclick="Cockpit.submitKiroTokenJson(this)">
+            <i data-lucide="key-round" class="lucide-icon-sm"></i> 在线探查并录入
+          </button>
+        </div>
+      </div>
+
+      <div id="ktab_content_import" class="cockpit-tab-content" style="display: none;">
+        <div style="font-size: 12px; color: var(--text-faint); margin-bottom: 12px;">上传从 Kiro Manager Lite 导出的 .json 备份文件。</div>
+        <div class="cockpit-upload-dropzone" id="kiro_file_dropzone">
+          <i data-lucide="file-up" class="lucide-icon-lg" style="color: var(--gold-500); margin-bottom: 8px;"></i>
+          <div style="font-size: 13.5px; font-weight: 600; color: var(--text-pure);">点击选择文件，或把 Kiro JSON 拖到这里</div>
+          <div style="font-size: 11.5px; color: var(--text-faint); margin-top: 4px;">自动识别 schemaVersion 与 sections 数组</div>
+          <input type="file" id="kiro_file_upload_input" accept=".json,application/json" multiple style="display: none;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quota Detail Modal -->
+  <div id="quota_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quota_modal_title">
+    <div class="cockpit-modal-box modal-md">
+      <div class="cockpit-modal-header">
+        <h3 id="quota_modal_title"><i data-lucide="gauge" class="lucide-icon-sm" style="color: var(--gold-500);"></i> 官方全量配额遥测报告</h3>
+        <button class="modal-close-btn" onclick="Cockpit.closeModal('quota_modal')" aria-label="关闭">✕</button>
+      </div>
+      <div id="quota_modal_body" style="padding: 18px 24px;"></div>
+    </div>
+  </div>
+
+  <!-- Process Management Modal -->
+  <div id="process_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="process_modal_title">
+    <div class="cockpit-modal-box modal-lg">
+      <div class="cockpit-modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="activity" class="lucide-icon" style="color: var(--gold-500);"></i>
+          <h3 id="process_modal_title" style="margin: 0; font-size: 15px;">智能体底层守护进程管理</h3>
+          <span class="proc-badge" style="background: var(--gold-subtle); color: var(--text-gold);">分类独立隔离</span>
+        </div>
+        <button class="modal-close-btn" onclick="Cockpit.closeModal('process_modal')" aria-label="关闭">✕</button>
+      </div>
+      <div id="process_modal_body" style="padding: 18px 22px; max-height: 72vh; overflow-y: auto;">
+        <!-- Filled by Cockpit.renderProcessModal() -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Universal Multi-Agent Add Modal (Codex, Claude, Cursor, Grok) with OAuth, Paste & Batch Import -->
+  <div id="platform_add_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="platform_modal_title">
+    <div class="cockpit-modal-box">
+      <div class="cockpit-modal-header">
+        <h3 id="platform_modal_title"><i data-lucide="plus-circle" class="lucide-icon-sm" style="color: var(--gold-500);"></i> 添加智能体账号</h3>
+        <button class="modal-close-btn" onclick="Cockpit.closeModal('platform_add_modal')" aria-label="关闭">✕</button>
+      </div>
+
+      <div class="cockpit-modal-tabs">
+        <button id="ptab_btn_paste" class="cockpit-tab-item active" onclick="Cockpit.switchPlatformAddTab('paste')">
+          <i data-lucide="key-round" class="lucide-icon-xs"></i> 快速录入 / 单号
+        </button>
+        <button id="ptab_btn_oauth" class="cockpit-tab-item" onclick="Cockpit.switchPlatformAddTab('oauth')">
+          <i data-lucide="globe" class="lucide-icon-xs"></i> 官方授权 / 探针
+        </button>
+        <button id="ptab_btn_batch" class="cockpit-tab-item" onclick="Cockpit.switchPlatformAddTab('batch')">
+          <i data-lucide="file-up" class="lucide-icon-xs"></i> 批量导入 / 文件
+        </button>
+      </div>
+
+      <!-- Tab 1: Single Token / JSON / Key Paste -->
+      <div id="ptab_content_paste" class="cockpit-tab-content" style="padding-top: 14px;">
+        <div class="cockpit-info-box">
+          <i data-lucide="key" class="lucide-icon-sm" style="color: var(--gold-500); flex-shrink: 0;"></i>
+          <span id="platform_modal_hint">录入 API Key、Token 字符串或完整 JSON 凭证，自动完成持久化与热载注入。</span>
+        </div>
+
+        <div class="cockpit-field-group">
+          <label class="cockpit-field-label">API Key / Token / Auth JSON</label>
+          <div class="cockpit-textarea-wrap">
+            <textarea id="plat_auth_input" class="cockpit-textarea" style="height: 180px;" placeholder="粘贴 sk-... 或完整凭据 JSON 内容"></textarea>
+          </div>
+        </div>
+
+        <div style="text-align: right; margin-top: 16px;">
+          <button class="btn-cockpit-primary" onclick="Cockpit.submitPlatformAccount(this)">
+            <i data-lucide="check" class="lucide-icon-sm"></i> 确认并录入号池
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Official Web Auth / SSO Probe -->
+      <div id="ptab_content_oauth" class="cockpit-tab-content" style="padding-top: 14px; display: none;">
+        <div class="cockpit-info-box">
+          <i data-lucide="shield-check" class="lucide-icon-sm" style="color: var(--gold-500); flex-shrink: 0;"></i>
+          <span id="platform_oauth_desc">一键从系统当前环境或官方授权终端读取登录状态。</span>
+        </div>
+
+        <div id="plat_oauth_flow" class="cockpit-field-group" style="margin-top: 16px;">
+          <div id="plat_oauth_note" style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px;">
+            使用官方账号登录，完成后把浏览器回调地址贴回来。
+          </div>
+          <button id="plat_oauth_start_btn" class="btn-cockpit-primary" style="width: 100%; justify-content: center; padding: 10px 18px;" onclick="Cockpit.startPlatformOAuth(this)">
+            <i data-lucide="globe" class="lucide-icon-sm"></i> 启动官方 OAuth 授权
+          </button>
+          <div id="plat_oauth_link_group" style="margin-top: 12px; display: none;">
+            <label class="cockpit-field-label">授权链接</label>
+            <div class="cockpit-copy-input-wrap">
+              <input id="plat_oauth_link" class="cockpit-input" readonly placeholder="点击上方按钮生成..." />
+              <button class="btn-copy-icon" onclick="Cockpit.copyEl('plat_oauth_link')" title="复制链接" type="button">
+                <i data-lucide="copy" class="lucide-icon-xs"></i>
+              </button>
+            </div>
+          </div>
+          <div id="plat_oauth_code_group" style="margin-top: 12px; display: none;">
+            <label class="cockpit-field-label">设备码</label>
+            <input id="plat_oauth_user_code" class="cockpit-input" readonly />
+          </div>
+          <div id="plat_oauth_callback_group" style="margin-top: 12px; display: none;">
+            <label class="cockpit-field-label">回调完整地址</label>
+            <div class="cockpit-relay-input-wrap">
+              <input id="plat_oauth_callback" class="cockpit-input" placeholder="粘贴浏览器地址栏的完整回调，例如 http://localhost:1455/auth/callback?code=..." />
+              <button id="plat_oauth_cb_submit" class="btn-cockpit-secondary-sm" type="button" onclick="Cockpit.submitPlatformOAuthCallback(this)">
+                <i data-lucide="check" class="lucide-icon-xs"></i> 录入
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cockpit-field-group" style="margin-top: 18px;">
+          <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px;">
+            也可以直接读取本机已经登录的会话。
+          </div>
+          <button class="btn-cockpit-secondary" style="width: 100%; justify-content: center; padding: 10px 18px;" onclick="Cockpit.probePlatformAuth(this)">
+            <i data-lucide="scan" class="lucide-icon-sm"></i> 自动探查并吸纳当前本机活跃凭据
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Batch Import (File Dropzone or Bulk Lines) -->
+      <div id="ptab_content_batch" class="cockpit-tab-content" style="padding-top: 14px; display: none;">
+        <div style="font-size: 12px; color: var(--text-faint); margin-bottom: 12px;">
+          支持多个 JSON / TXT。每行一个 Key 或 Token，也可以是 JSON 数组。邮箱和备注可以不写；写的话用 <code>邮箱----凭证----备注</code>。API Key 和 OAuth 会按各自的方式录入。
+        </div>
+
+        <div class="cockpit-upload-dropzone" id="plat_file_dropzone" onclick="document.getElementById('plat_batch_file_input').click()">
+          <i data-lucide="file-up" class="lucide-icon-lg" style="color: var(--gold-500); margin-bottom: 8px;"></i>
+          <div style="font-size: 13.5px; font-weight: 600; color: var(--text-pure);">点击选择文件，或把 JSON / TXT 拖到这里</div>
+          <div style="font-size: 11.5px; color: var(--text-faint); margin-top: 4px;">自动批量识别并录入当前智能体号池</div>
+          <input type="file" id="plat_batch_file_input" accept=".json,.txt" multiple style="display: none;" onchange="Cockpit.handlePlatformBatchFile(event)" />
+        </div>
+
+        <div class="cockpit-field-group" style="margin-top: 16px;">
+          <label class="cockpit-field-label">或直接多行批量粘贴：</label>
+          <div class="cockpit-textarea-wrap">
+            <textarea id="plat_batch_textarea" class="cockpit-textarea" style="height: 110px;" placeholder="每行一个 Key / Token，或粘贴 JSON 数组"></textarea>
+          </div>
+        </div>
+
+        <div style="text-align: right; margin-top: 14px;">
+          <button class="btn-cockpit-primary" onclick="Cockpit.submitPlatformBatchPaste(this)">
+            <i data-lucide="layers" class="lucide-icon-sm"></i> 批量解析并录入
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Operation Logs Modal with Integrated Keepalive Status Banner -->
+  <div id="sop_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sop_modal_title">
+    <div class="cockpit-modal-box modal-md">
+      <div class="cockpit-modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <h3 id="sop_modal_title"><i data-lucide="scroll-text" class="lucide-icon-sm" style="color: var(--gold-500);"></i> 全局操作运行审计日志</h3>
+          <span id="sop_modal_scope_badge" class="proc-badge" style="background: var(--gold-subtle); color: var(--text-gold);">Antigravity / 全局</span>
+        </div>
+        <button class="modal-close-btn" onclick="Cockpit.closeModal('sop_modal')" aria-label="关闭">✕</button>
+      </div>
+      <!-- Integrated Keepalive Status Info inside Log Modal -->
+      <div class="log-keepalive-banner" id="log_keepalive_banner">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span class="clerk-pulse-dot"></span>
+          <span style="font-weight: 600; color: var(--text-pure);">额度保活与凭证热载系统</span>
+        </div>
+        <span id="keepalive_modal_text" style="font-size: 12px; color: var(--text-muted); font-family: var(--font-mono);">运行正常 · 8m 周期</span>
+      </div>
+      <div style="padding: 12px 20px 20px 20px;">
+        <div id="sop_modal_logs" class="log-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Styled Custom Confirm / Prompt Dialog Modal -->
+  <div id="cockpit_dialog_modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cockpit_dialog_title">
+    <div class="cockpit-modal-box modal-sm">
+      <div class="cockpit-modal-header">
+        <h3 id="cockpit_dialog_title">确认操作</h3>
+        <button class="modal-close-btn" type="button" onclick="Cockpit.closeModal('cockpit_dialog_modal')" aria-label="关闭">✕</button>
+      </div>
+      <div class="cockpit-dialog-body">
+        <p id="cockpit_dialog_message" class="cockpit-dialog-message"></p>
+        <input id="cockpit_dialog_input" class="cockpit-input" hidden />
+        <div class="cockpit-dialog-actions">
+          <button type="button" id="cockpit_dialog_cancel" class="btn-cockpit-secondary">取消</button>
+          <button type="button" id="cockpit_dialog_confirm" class="btn-cockpit-primary">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast_shelf" class="toast-shelf" role="status" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="/js/app.js?v=ux-opt-v46"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+  <defs>
+    <linearGradient id="kiroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff9900"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <!-- Amazon Q / Kiro Hexagonal Quantum Code Core -->
+  <path fill="url(#kiroGrad)" d="M12 2 L20.5 7 L20.5 17 L12 22 L3.5 17 L3.5 7 Z"/>
+  <!-- Inner White Cyber Cut -->
+  <path fill="#ffffff" fill-opacity="0.9" d="M12 6.5 L17 9.5 L17 14.5 L12 17.5 L7 14.5 L7 9.5 Z"/>
+  <!-- Core Spark -->
+  <circle cx="12" cy="12" r="2.2" fill="#ff9900"/>
+</svg>
